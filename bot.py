@@ -260,14 +260,9 @@ async def cmd_start(message: Message) -> None:
             text="📝 Зарегистрироваться на мероприятие",
             web_app=WebAppInfo(url=WEBAPP_URL))])
     kb = InlineKeyboardMarkup(inline_keyboard=buttons) if buttons else None
-    events = get_events()
-    events_text = "\n".join(
-        f"• <b>{e['title']}</b> — {e['event_date'] or 'дата уточняется'}, "
-        f"{e['price'] or 'вход свободный'}" for e in events
-    ) or "Пока мероприятий нет — следите за анонсами."
+    
     await message.answer(
-        "Привет! Это бот регистрации <b>Амбассадоров отдыха</b>.\n\n"
-        f"{events_text}\n\n"
+        "Привет! Это бот регистрации Амбассадоров отдыха.\n\n"
         "Нажми кнопку ниже, чтобы зарегистрироваться через мини-приложение.",
         reply_markup=kb,
     )
