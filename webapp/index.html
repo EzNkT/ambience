@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0d0d0f">
   <title>Амбассадоры отдыха — мероприятия</title>
-  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:,">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -232,6 +232,48 @@
     }
     .admin-item .aid { color: var(--gold); font-weight: 700; }
     .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .participant-toggle { margin-top: 12px; }
+    .participant-form {
+      margin-top: 12px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .participant-form .form-title { font-weight: 700; }
+    .participant-form button { margin-top: 12px; }
+    .participant-form .btn-secondary { margin-top: 8px; }
+    .btn-del-reg {
+      width: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 4px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #ff6b6b;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+    .btn-del-reg:hover { background: rgba(255, 107, 107, 0.12); border-color: #ff6b6b; }
+    .regs-list { display: grid; gap: 10px; margin-top: 12px; }
+    .reg-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+    .reg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .reg-name { font-weight: 700; overflow-wrap: anywhere; }
+    .reg-meta { color: var(--gold); font-size: 13px; margin-top: 5px; overflow-wrap: anywhere; }
+    .reg-comment { color: var(--text); font-size: 13px; margin-top: 7px; overflow-wrap: anywhere; }
+    .reg-comment span, .reg-date { color: var(--muted); }
+    .reg-date { font-size: 12px; margin-top: 5px; }
+    button:focus-visible, .menu-item:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
   </style>
 </head>
 <body>
@@ -253,7 +295,7 @@
 
       <button type="button" class="btn-secondary admin-btn" id="admin-btn" hidden>⚙️ Админ-панель</button>
 
-      <div class="build-tag">сборка 08.12 · v7</div>
+      <div class="build-tag">сборка 10.12 · v10</div>
     </div>
 
     <!-- ===== Регистрация ===== -->
@@ -297,14 +339,20 @@
 
       <div id="regs-block" class="regs-block" hidden>
         <div class="regs-head" id="regs-title">Регистрации</div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Имя</th><th>Telegram</th><th>Комментарий</th><th>Дата</th></tr>
-            </thead>
-            <tbody id="regs-body"></tbody>
-          </table>
-        </div>
+        <button type="button" class="btn-secondary participant-toggle" id="participant-add-toggle">➕ Добавить участника</button>
+        <form class="participant-form" id="participant-add-form" hidden>
+          <div class="form-title">Новый участник</div>
+          <label for="ap-name">Имя и фамилия</label>
+          <input id="ap-name" type="text" placeholder="Иван Иванов" required>
+          <label for="ap-phone">Телефон (необязательно)</label>
+          <input id="ap-phone" type="tel" placeholder="+7 999 123-45-67">
+          <label for="ap-comment">Комментарий (необязательно)</label>
+          <textarea id="ap-comment" placeholder="Откуда узнал, пожелания"></textarea>
+          <button type="submit" id="participant-add-submit">Добавить участника</button>
+          <button type="button" class="btn-secondary" id="participant-add-cancel">Отмена</button>
+          <div class="hint">Ручной участник сохраняется без привязки к Telegram. Напоминания приходят только участникам, зарегистрированным через мини-приложение.</div>
+        </form>
+        <div class="regs-list" id="regs-list"></div>
         <div class="muted" id="regs-empty" hidden>Пока нет регистраций.</div>
       </div>
 
@@ -379,6 +427,25 @@
             Object.assign({}, e, { count: (demoDB.regs[e.id] || []).length })) };
         case '/api/admin/registrations':
           return { ok: true, registrations: demoDB.regs[body.event_id] || [] };
+        case '/api/admin/add_participant': {
+          const id = demoDB.nextRegId++;
+          (demoDB.regs[body.event_id] = demoDB.regs[body.event_id] || [])
+            .push({ id, name: body.name, username: '', phone: body.phone || '',
+                    comment: body.comment || '—',
+                    created_at: new Date().toISOString().slice(0, 19) });
+          return { ok: true, id };
+        }
+        case '/api/admin/delete_registration': {
+          for (const eventId in demoDB.regs) {
+            const index = demoDB.regs[eventId].findIndex(x => x.id === body.reg_id);
+            if (index >= 0) {
+              const removed = demoDB.regs[eventId].splice(index, 1)[0];
+              return { ok: true, deleted: { id: removed.id, name: removed.name,
+                notified: Boolean(removed.username), has_telegram: Boolean(removed.username) } };
+            }
+          }
+          return { ok: false, error: 'Регистрация не найдена' };
+        }
         case '/api/admin/add_event': {
           const id = demoDB.nextEventId++;
           demoDB.events.unshift({ id, title: body.title, date: body.date,
@@ -441,6 +508,8 @@
     const adminStatus = $('admin-status');
 
     let currentEvent = null;
+    let currentRegsEvent = null;
+    let currentRegistrations = [];
 
     function setAdminStatus(text, ok) {
       adminStatus.textContent = text || '';
@@ -593,26 +662,110 @@
     async function showRegs(eventId, title) {
       const data = await api('/api/admin/registrations', { event_id: eventId });
       const block = $('regs-block');
-      const tbody = $('regs-body');
-      tbody.innerHTML = '';
+      const list = $('regs-list');
+      list.innerHTML = '';
       if (!data.ok) {
         setAdminStatus(data.error || 'Нет доступа', false);
         return;
       }
+      currentRegsEvent = { id: eventId, title: title };
+      currentRegistrations = data.registrations;
+      $('participant-add-form').hidden = true;
+      $('participant-add-form').reset();
       $('regs-title').textContent = 'Регистрации: ' + title + ' (' + data.registrations.length + ')';
       $('regs-empty').hidden = data.registrations.length > 0;
       data.registrations.forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML =
-          '<td>' + esc(r.name) + '</td>' +
-          '<td class="tg">' + esc(r.username ? '@' + r.username : '—') + '</td>' +
-          '<td>' + esc(r.comment || '—') + '</td>' +
-          '<td>' + esc((r.created_at || '').slice(0, 10)) + '</td>';
-        tbody.appendChild(tr);
+        const item = document.createElement('div');
+        item.className = 'reg-item';
+        item.innerHTML =
+          '<div class="reg-head">' +
+            '<div class="reg-name">' + esc(r.name) + '</div>' +
+            '<button type="button" class="btn-del-reg" data-reg-id="' + r.id + '" aria-label="Удалить участника ' + esc(r.name) + '" title="Удалить участника">🗑</button>' +
+          '</div>' +
+          '<div class="reg-meta">' + esc(r.phone || 'Телефон не указан') + ' · ' + esc(r.username ? '@' + r.username : 'Telegram не привязан') + '</div>' +
+          '<div class="reg-comment"><span>Комментарий:</span> ' + esc(r.comment || '—') + '</div>' +
+          '<div class="reg-date">Зарегистрирован: ' + esc((r.created_at || '').slice(0, 10) || '—') + '</div>';
+        list.appendChild(item);
       });
       block.hidden = false;
       block.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+
+    $('participant-add-toggle').addEventListener('click', () => {
+      const form = $('participant-add-form');
+      form.hidden = !form.hidden;
+      if (!form.hidden) $('ap-name').focus();
+    });
+
+    $('participant-add-cancel').addEventListener('click', () => {
+      $('participant-add-form').hidden = true;
+      $('participant-add-form').reset();
+    });
+
+    $('participant-add-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!currentRegsEvent) return;
+      const name = $('ap-name').value.trim();
+      if (!name) {
+        setAdminStatus('Введите имя участника', false);
+        $('ap-name').focus();
+        return;
+      }
+      const submit = $('participant-add-submit');
+      submit.disabled = true;
+      try {
+        const data = await api('/api/admin/add_participant', {
+          event_id: currentRegsEvent.id,
+          name: name,
+          phone: $('ap-phone').value.trim(),
+          comment: $('ap-comment').value.trim(),
+        });
+        if (data.ok) {
+          await showRegs(currentRegsEvent.id, currentRegsEvent.title);
+          await loadAdminEvents();
+          setAdminStatus('Участник «' + name + '» добавлен', true);
+        } else {
+          setAdminStatus(data.error || 'Ошибка добавления', false);
+        }
+      } catch (err) {
+        setAdminStatus('Сеть недоступна. Попробуйте ещё раз.', false);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    $('regs-list').addEventListener('click', async (event) => {
+      const button = event.target.closest('.btn-del-reg');
+      if (!button || !currentRegsEvent) return;
+      const regId = Number(button.dataset.regId);
+      const reg = currentRegistrations.find(item => item.id === regId);
+      if (!reg) return;
+      const confirmed = window.confirm(
+        'Удалить участника «' + reg.name + '»?\n\n' +
+        (reg.username
+          ? 'Участник получит в Telegram уведомление об отклонении регистрации.'
+          : 'У этого участника нет привязанного Telegram, поэтому уведомление не будет отправлено.')
+      );
+      if (!confirmed) return;
+      button.disabled = true;
+      try {
+        const data = await api('/api/admin/delete_registration', { reg_id: regId });
+        if (!data.ok) {
+          setAdminStatus(data.error || 'Ошибка удаления', false);
+          button.disabled = false;
+          return;
+        }
+        let message = 'Участник «' + reg.name + '» удалён';
+        if (data.deleted && data.deleted.notified) message += ' и уведомлён';
+        else if (data.deleted && data.deleted.has_telegram) message += ', но уведомление не доставлено';
+        await showRegs(currentRegsEvent.id, currentRegsEvent.title);
+        await loadAdminEvents();
+        setAdminStatus(message, true);
+      } catch (err) {
+        setAdminStatus('Сеть недоступна. Попробуйте ещё раз.', false);
+        button.disabled = false;
+      }
+    });
 
     $('ev-add').addEventListener('click', async () => {
       const title = $('ev-title').value.trim();
