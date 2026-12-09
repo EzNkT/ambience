@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d0d0f">
+  <title>Амбассадоры отдыха — мероприятия</title>
+  <link rel="icon" href="data:,">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --card: #16161a;
+      --border: #26262c;
+      --text: #f2f2f2;
+      --muted: #9a9aa2;
+      --accent: #e42026;
+      --gold: #ffc832;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100dvh;
+      padding: 24px 16px 40px;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 28px; }
+    .eyebrow {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+    h1 span { color: var(--accent); }
+    .divider {
+      width: 48px; height: 3px; background: var(--accent);
+      margin: 16px auto 0; border-radius: 2px;
+    }
+    .demo-badge {
+      display: none;
+      margin: 12px auto 0;
+      padding: 4px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      width: max-content;
+    }
+    .demo-badge.show { display: block; }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 18px 0 6px;
+      letter-spacing: 0.5px;
+    }
+    select, input, textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 16px;
+      font-family: inherit;
+      transition: border-color 0.2s ease;
+      appearance: none;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 72px; }
+    .event-meta { font-size: 13px; color: var(--gold); margin-top: 6px; min-height: 18px; }
+    button {
+      width: 100%;
+      margin-top: 26px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-secondary {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+    button.btn-secondary:hover { border-color: var(--accent); }
+    .status { margin-top: 14px; font-size: 14px; text-align: center; min-height: 20px; }
+    .status.error { color: #ff6b6b; }
+    .status.ok { color: #5fd68a; }
+    .empty { text-align: center; color: var(--muted); margin-top: 40px; }
+    .empty button { width: auto; min-width: 220px; margin: 18px auto 0; padding: 12px 22px; }
+    .admin-btn { margin-top: 34px; }
+    .build-tag {
+      text-align: center;
+      color: #4a4a52;
+      font-size: 11px;
+      margin-top: 22px;
+      letter-spacing: 1px;
+    }
+
+    /* ---- Главное меню ---- */
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.1s ease;
+    }
+    .menu-item:hover { border-color: var(--accent); }
+    .menu-item:active { transform: scale(0.99); }
+    .menu-body { flex: 1; min-width: 0; }
+    .menu-title { font-weight: 700; font-size: 17px; }
+    .menu-meta { font-size: 13px; color: var(--gold); margin-top: 3px; }
+    .menu-desc { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .chevron {
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .ev-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .ev-title { font-weight: 700; font-size: 16px; }
+    .ev-meta { font-size: 13px; color: var(--gold); margin-top: 3px; }
+    .ev-stats { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .sel-ev { border-color: var(--accent); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: 6px;
+      vertical-align: 2px;
+    }
+    .badge.on { background: rgba(95, 214, 138, 0.15); color: #5fd68a; }
+    .badge.off { background: rgba(255, 107, 107, 0.12); color: #ff6b6b; }
+    .row-btns { display: flex; gap: 8px; margin-top: 10px; }
+    .row-btns button {
+      margin-top: 0;
+      padding: 9px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .row-btns button:hover { border-color: var(--accent); }
+    .row-btns button.danger { color: #ff6b6b; }
+    .row-btns button.danger:hover { border-color: #ff6b6b; }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 30px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .table-wrap { overflow-x: auto; margin-top: 6px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    tr:last-child td { border-bottom: none; }
+    td.tg { color: var(--gold); }
+    .regs-block { margin-bottom: 8px; }
+    .regs-head { font-size: 14px; font-weight: 700; margin: 14px 0 4px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .back-btn { margin-top: 10px; }
+    .admin-list { margin-bottom: 6px; }
+    .admin-list .admin-item {
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .admin-item .aid { color: var(--gold); font-weight: 700; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .participant-toggle { margin-top: 12px; }
+    .participant-form {
+      margin-top: 12px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .participant-form .form-title { font-weight: 700; }
+    .participant-form button { margin-top: 12px; }
+    .participant-form .btn-secondary { margin-top: 8px; }
+    .btn-del-reg {
+      width: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 4px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #ff6b6b;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+    .btn-del-reg:hover { background: rgba(255, 107, 107, 0.12); border-color: #ff6b6b; }
+    .regs-list { display: grid; gap: 10px; margin-top: 12px; }
+    .reg-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+    .reg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .reg-name { font-weight: 700; overflow-wrap: anywhere; }
+    .reg-meta { color: var(--gold); font-size: 13px; margin-top: 5px; overflow-wrap: anywhere; }
+    .reg-comment { color: var(--text); font-size: 13px; margin-top: 7px; overflow-wrap: anywhere; }
+    .reg-comment span, .reg-date { color: var(--muted); }
+    .reg-date { font-size: 12px; margin-top: 5px; }
+    button:focus-visible, .menu-item:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- ===== Главное меню ===== -->
+    <div id="view-menu">
+      <header>
+        <div class="eyebrow">Амбассадоры отдыха</div>
+        <h1>Наши <span>мероприятия</span></h1>
+        <div class="divider"></div>
+        <div class="demo-badge" id="demo-badge">ТЕСТОВЫЙ РЕЖИМ — ДЕМО-ДАННЫЕ</div>
+      </header>
+
+      <div id="menu-list"></div>
+      <div class="empty" id="menu-empty" hidden>
+        <span id="menu-empty-text">Мероприятий пока нет.<br>Если вы только что добавили мероприятие — перезагрузите страницу.</span>
+        <button type="button" class="btn-secondary" id="reload-btn">↻ Обновить страницу</button>
+      </div>
+
+      <button type="button" class="btn-secondary admin-btn" id="admin-btn" hidden>⚙️ Админ-панель</button>
+
+      <div class="build-tag">сборка 10.12 · v10</div>
+    </div>
+
+    <!-- ===== Регистрация ===== -->
+    <div id="view-reg" hidden>
+      <header>
+        <div class="eyebrow">Амбассадоры отдыха</div>
+        <h1>Регистрация <span>на мероприятие</span></h1>
+        <div class="divider"></div>
+      </header>
+
+      <div class="ev-item sel-ev">
+        <div class="ev-title" id="sel-title"></div>
+        <div class="ev-meta" id="sel-meta"></div>
+        <div class="ev-stats" id="sel-desc"></div>
+      </div>
+
+      <form id="reg-form">
+        <label for="name">Имя и фамилия</label>
+        <input id="name" type="text" placeholder="Иван Иванов" required>
+
+        <label for="comment">Комментарий (необязательно)</label>
+        <textarea id="comment" placeholder="От кого узнали, пожелания и т.д."></textarea>
+
+        <button type="submit" id="submit">Зарегистрироваться</button>
+        <div class="status" id="status"></div>
+      </form>
+
+      <button type="button" class="btn-secondary back-btn" id="back-menu">← К списку мероприятий</button>
+    </div>
+
+    <!-- ===== Админ-панель ===== -->
+    <div id="view-admin" hidden>
+      <header>
+        <div class="eyebrow">Амбассадоры отдыха</div>
+        <h1>Админ <span>панель</span></h1>
+        <div class="divider"></div>
+      </header>
+
+      <div class="section-title">Мероприятия</div>
+      <div id="ev-list"></div>
+
+      <div id="regs-block" class="regs-block" hidden>
+        <div class="regs-head" id="regs-title">Регистрации</div>
+        <button type="button" class="btn-secondary participant-toggle" id="participant-add-toggle">➕ Добавить участника</button>
+        <form class="participant-form" id="participant-add-form" hidden>
+          <div class="form-title">Новый участник</div>
+          <label for="ap-name">Имя и фамилия</label>
+          <input id="ap-name" type="text" placeholder="Иван Иванов" required>
+          <label for="ap-phone">Телефон (необязательно)</label>
+          <input id="ap-phone" type="tel" placeholder="+7 999 123-45-67">
+          <label for="ap-comment">Комментарий (необязательно)</label>
+          <textarea id="ap-comment" placeholder="Откуда узнал, пожелания"></textarea>
+          <button type="submit" id="participant-add-submit">Добавить участника</button>
+          <button type="button" class="btn-secondary" id="participant-add-cancel">Отмена</button>
+          <div class="hint">Ручной участник сохраняется без привязки к Telegram. Напоминания приходят только участникам, зарегистрированным через мини-приложение.</div>
+        </form>
+        <div class="regs-list" id="regs-list"></div>
+        <div class="muted" id="regs-empty" hidden>Пока нет регистраций.</div>
+      </div>
+
+      <div class="section-title">Добавить мероприятие</div>
+      <label for="ev-title">Название</label>
+      <input id="ev-title" type="text" placeholder="Турнир по CS2">
+      <label for="ev-date">Дата и время</label>
+      <input id="ev-date" type="text" placeholder="15 декабря, 18:00">
+      <label for="ev-price">Цена входа</label>
+      <input id="ev-price" type="text" placeholder="400 ₽">
+      <label for="ev-desc">Описание (необязательно)</label>
+      <textarea id="ev-desc" placeholder="Короткое описание"></textarea>
+      <button type="button" id="ev-add">Добавить мероприятие</button>
+
+      <div class="section-title">Администраторы</div>
+      <div class="admin-list" id="admin-list"></div>
+      <label for="adm-id">Telegram ID нового администратора</label>
+      <input id="adm-id" type="text" inputmode="numeric" placeholder="1087353427">
+      <div class="hint">ID можно узнать через бота @userinfobot — попросите человека прислать свой ID.</div>
+      <button type="button" class="btn-secondary" id="adm-add">Добавить администратора</button>
+
+      <div class="status" id="admin-status"></div>
+      <button type="button" class="btn-secondary back-btn" id="back-btn">← В главное меню</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.expand(); tg.setHeaderColor('#0d0d0f'); tg.setBackgroundColor('#0d0d0f'); }
+    // Подписанные данные есть только при открытии внутри Telegram.
+    // Без них (обычный браузер) — демо-режим с локальными данными.
+    const initData = tg && tg.initData ? tg.initData : '';
+    const DEMO = !initData;
+
+    // ===== Демонстрационные данные (только для тестового режима) =====
+    const demoDB = {
+      events: [
+        { id: 1, title: 'Вечер игры «Бункер»', date: '15 декабря, сбор в 18:00', price: '400 ₽',
+          description: 'Настольная игра «Бункер». Площадка: PEREPLЁT, наб. Обводного канала, 118АУ', active: true },
+        { id: 2, title: 'Турнир по CS2', date: '2 декабря, 19:00', price: '1500 ₽',
+          description: 'LAN-турнир в Res Space', active: true },
+        { id: 3, title: 'Картинг-гонка', date: '30 ноября, 19:00', price: '2400 ₽',
+          description: 'Гонка с призовым фондом на FT Картинг', active: true },
+      ],
+      regs: {
+        1: [
+          { id: 1, name: 'Иван Иванов', username: 'ivan_live', comment: 'От друзей узнал', created_at: '2026-12-01T18:22' },
+          { id: 2, name: 'Мария Соколова', username: 'mari_s', comment: '—', created_at: '2026-12-01T19:05' },
+          { id: 3, name: 'Пётр Ким', username: 'kim_petr', comment: 'Приду с другом', created_at: '2026-12-02T11:40' },
+        ],
+        2: [
+          { id: 4, name: 'Алексей Смирнов', username: 'alex_cs', comment: 'Катка будет!', created_at: '2026-11-28T14:10' },
+          { id: 5, name: 'Даша Ветрова', username: 'dasha_v', comment: '—', created_at: '2026-11-29T09:33' },
+        ],
+        3: [],
+      },
+      admins: [
+        { user_id: 1087353427, username: 'boss_admin' },
+        { user_id: 555123456, username: '' },
+      ],
+      nextEventId: 4,
+      nextRegId: 6,
+    };
+
+    function demoApi(path, body) {
+      body = body || {};
+      switch (path) {
+        case '/api/is_admin':
+          return { admin: true };
+        case '/api/admin/events':
+          return { ok: true, events: demoDB.events.map(e =>
+            Object.assign({}, e, { count: (demoDB.regs[e.id] || []).length })) };
+        case '/api/admin/registrations':
+          return { ok: true, registrations: demoDB.regs[body.event_id] || [] };
+        case '/api/admin/add_participant': {
+          const id = demoDB.nextRegId++;
+          (demoDB.regs[body.event_id] = demoDB.regs[body.event_id] || [])
+            .push({ id, name: body.name, username: '', phone: body.phone || '',
+                    comment: body.comment || '—',
+                    created_at: new Date().toISOString().slice(0, 19) });
+          return { ok: true, id };
+        }
+        case '/api/admin/delete_registration': {
+          for (const eventId in demoDB.regs) {
+            const index = demoDB.regs[eventId].findIndex(x => x.id === body.reg_id);
+            if (index >= 0) {
+              const removed = demoDB.regs[eventId].splice(index, 1)[0];
+              return { ok: true, deleted: { id: removed.id, name: removed.name,
+                notified: Boolean(removed.username), has_telegram: Boolean(removed.username) } };
+            }
+          }
+          return { ok: false, error: 'Регистрация не найдена' };
+        }
+        case '/api/admin/add_event': {
+          const id = demoDB.nextEventId++;
+          demoDB.events.unshift({ id, title: body.title, date: body.date,
+            price: body.price, description: body.description, active: true });
+          return { ok: true, id };
+        }
+        case '/api/admin/toggle_event': {
+          const e = demoDB.events.find(x => x.id === body.event_id);
+          if (e) e.active = !e.active;
+          return { ok: true };
+        }
+        case '/api/admin/delete_event': {
+          demoDB.events = demoDB.events.filter(x => x.id !== body.event_id);
+          return { ok: true };
+        }
+        case '/api/admin/admins':
+          return { ok: true, admins: demoDB.admins };
+        case '/api/admin/add_admin': {
+          if (!demoDB.admins.some(a => a.user_id === body.tg_id))
+            demoDB.admins.push({ user_id: body.tg_id, username: '' });
+          return { ok: true, id: body.tg_id };
+        }
+        case '/api/register': {
+          const id = demoDB.nextRegId++;
+          (demoDB.regs[body.event_id] = demoDB.regs[body.event_id] || [])
+            .push({ id, name: body.name, username: 'you_demo',
+                    comment: body.comment || '—',
+                    created_at: new Date().toISOString().slice(0, 19) });
+          return { ok: true, id };
+        }
+        default:
+          return { ok: false, error: 'unknown' };
+      }
+    }
+
+    async function api(path, body) {
+      if (DEMO) return demoApi(path, body);
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ initData }, body || {}))
+      });
+      return res.json();
+    }
+
+    async function loadEventsData() {
+      if (DEMO) return demoDB.events.filter(e => e.active);
+      const res = await fetch('/api/events');
+      return res.json();
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const form = $('reg-form');
+    const status = $('status');
+    const submitBtn = $('submit');
+    const adminBtn = $('admin-btn');
+    const viewMenu = $('view-menu');
+    const viewReg = $('view-reg');
+    const viewAdmin = $('view-admin');
+    const adminStatus = $('admin-status');
+
+    let currentEvent = null;
+    let currentRegsEvent = null;
+    let currentRegistrations = [];
+
+    function setAdminStatus(text, ok) {
+      adminStatus.textContent = text || '';
+      adminStatus.className = 'status' + (ok === undefined ? '' : ok ? ' ok' : ' error');
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    function show(name) {
+      viewMenu.hidden = name !== 'menu';
+      viewReg.hidden = name !== 'reg';
+      viewAdmin.hidden = name !== 'admin';
+    }
+
+    // ===== Главное меню =====
+
+    async function loadMenu() {
+      const list = $('menu-list');
+      list.innerHTML = '';
+      try {
+        const events = await loadEventsData();
+        $('menu-empty').hidden = events.length > 0;
+        events.forEach(e => {
+          const item = document.createElement('div');
+          item.className = 'menu-item';
+          item.innerHTML =
+            '<div class="menu-body">' +
+              '<div class="menu-title">' + esc(e.title) + '</div>' +
+              '<div class="menu-meta">' + esc([e.date, e.price].filter(Boolean).join(' · ')) + '</div>' +
+              (e.description ? '<div class="menu-desc">' + esc(e.description) + '</div>' : '') +
+            '</div>' +
+            '<div class="chevron">→</div>';
+          item.addEventListener('click', () => openReg(e));
+          list.appendChild(item);
+        });
+      } catch (err) {
+        $('menu-empty-text').innerHTML = DEMO
+          ? 'Не удалось загрузить мероприятия.<br>Попробуйте перезагрузить страницу.'
+          : 'Сервер бота не отвечает.<br>Проверьте, что бот запущен, и перезагрузите страницу.';
+        $('menu-empty').hidden = false;
+      }
+    }
+
+    $('reload-btn').addEventListener('click', () => location.reload());
+
+    function openReg(e) {
+      currentEvent = e;
+      $('sel-title').textContent = e.title;
+      $('sel-meta').textContent = [e.date, e.price].filter(Boolean).join(' · ');
+      $('sel-desc').textContent = e.description || '';
+      $('sel-desc').style.display = e.description ? '' : 'none';
+      status.textContent = '';
+      show('reg');
+    }
+
+    $('back-menu').addEventListener('click', () => show('menu'));
+
+    // ===== Регистрация =====
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = '';
+      submitBtn.disabled = true;
+      try {
+        const data = await api('/api/register', {
+          event_id: Number(currentEvent.id),
+          name: $('name').value,
+          comment: $('comment').value,
+        });
+        if (data.ok) {
+          status.textContent = 'Готово! Вы зарегистрированы. Ждём вас!';
+          status.className = 'status ok';
+          form.reset();
+          if (tg) {
+            tg.showAlert('Вы успешно зарегистрированы!');
+            setTimeout(() => tg.close(), 1600);
+          }
+        } else {
+          status.textContent = data.error || 'Ошибка регистрации. Попробуйте позже.';
+          status.className = 'status error';
+        }
+      } catch (err) {
+        status.textContent = 'Сеть недоступна. Попробуйте позже.';
+        status.className = 'status error';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // ===== Админ-панель =====
+
+    async function checkAdmin() {
+      if (DEMO) { adminBtn.hidden = false; return; }
+      if (!initData) return;
+      try {
+        const data = await api('/api/is_admin');
+        if (data.admin) adminBtn.hidden = false;
+      } catch (err) { /* не админ — кнопка остаётся скрытой */ }
+    }
+
+    async function loadAdminEvents() {
+      const data = await api('/api/admin/events');
+      const list = $('ev-list');
+      list.innerHTML = '';
+      if (!data.ok) {
+        setAdminStatus(data.error || 'Нет доступа', false);
+        return;
+      }
+      if (!data.events.length) {
+        list.innerHTML = '<div class="muted">Мероприятий пока нет.</div>';
+        return;
+      }
+      data.events.forEach(e => {
+        const item = document.createElement('div');
+        item.className = 'ev-item';
+        item.innerHTML =
+          '<div class="ev-title">' + esc(e.title) +
+            '<span class="badge ' + (e.active ? 'on' : 'off') + '">' +
+            (e.active ? 'активно' : 'скрыто') + '</span></div>' +
+          '<div class="ev-meta">' + esc([e.date, e.price].filter(Boolean).join(' · ')) + '</div>' +
+          '<div class="ev-stats">Регистраций: ' + e.count + '</div>';
+        const btns = document.createElement('div');
+        btns.className = 'row-btns';
+
+        const bRegs = document.createElement('button');
+        bRegs.textContent = 'Регистрации';
+        bRegs.onclick = () => showRegs(e.id, e.title);
+
+        const bTgl = document.createElement('button');
+        bTgl.textContent = e.active ? 'Скрыть' : 'Показать';
+        bTgl.onclick = async () => { await api('/api/admin/toggle_event', { event_id: e.id }); loadAdminEvents(); };
+
+        const bDel = document.createElement('button');
+        bDel.textContent = 'Удалить';
+        bDel.className = 'danger';
+        bDel.onclick = async () => {
+          await api('/api/admin/delete_event', { event_id: e.id });
+          $('regs-block').hidden = true;
+          loadAdminEvents();
+        };
+
+        btns.append(bRegs, bTgl, bDel);
+        item.appendChild(btns);
+        list.appendChild(item);
+      });
+    }
+
+    async function showRegs(eventId, title) {
+      const data = await api('/api/admin/registrations', { event_id: eventId });
+      const block = $('regs-block');
+      const list = $('regs-list');
+      list.innerHTML = '';
+      if (!data.ok) {
+        setAdminStatus(data.error || 'Нет доступа', false);
+        return;
+      }
+      currentRegsEvent = { id: eventId, title: title };
+      currentRegistrations = data.registrations;
+      $('participant-add-form').hidden = true;
+      $('participant-add-form').reset();
+      $('regs-title').textContent = 'Регистрации: ' + title + ' (' + data.registrations.length + ')';
+      $('regs-empty').hidden = data.registrations.length > 0;
+      data.registrations.forEach(r => {
+        const item = document.createElement('div');
+        item.className = 'reg-item';
+        item.innerHTML =
+          '<div class="reg-head">' +
+            '<div class="reg-name">' + esc(r.name) + '</div>' +
+            '<button type="button" class="btn-del-reg" data-reg-id="' + r.id + '" aria-label="Удалить участника ' + esc(r.name) + '" title="Удалить участника">🗑</button>' +
+          '</div>' +
+          '<div class="reg-meta">' + esc(r.phone || 'Телефон не указан') + ' · ' + esc(r.username ? '@' + r.username : 'Telegram не привязан') + '</div>' +
+          '<div class="reg-comment"><span>Комментарий:</span> ' + esc(r.comment || '—') + '</div>' +
+          '<div class="reg-date">Зарегистрирован: ' + esc((r.created_at || '').slice(0, 10) || '—') + '</div>';
+        list.appendChild(item);
+      });
+      block.hidden = false;
+      block.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    $('participant-add-toggle').addEventListener('click', () => {
+      const form = $('participant-add-form');
+      form.hidden = !form.hidden;
+      if (!form.hidden) $('ap-name').focus();
+    });
+
+    $('participant-add-cancel').addEventListener('click', () => {
+      $('participant-add-form').hidden = true;
+      $('participant-add-form').reset();
+    });
+
+    $('participant-add-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!currentRegsEvent) return;
+      const name = $('ap-name').value.trim();
+      if (!name) {
+        setAdminStatus('Введите имя участника', false);
+        $('ap-name').focus();
+        return;
+      }
+      const submit = $('participant-add-submit');
+      submit.disabled = true;
+      try {
+        const data = await api('/api/admin/add_participant', {
+          event_id: currentRegsEvent.id,
+          name: name,
+          phone: $('ap-phone').value.trim(),
+          comment: $('ap-comment').value.trim(),
+        });
+        if (data.ok) {
+          await showRegs(currentRegsEvent.id, currentRegsEvent.title);
+          await loadAdminEvents();
+          setAdminStatus('Участник «' + name + '» добавлен', true);
+        } else {
+          setAdminStatus(data.error || 'Ошибка добавления', false);
+        }
+      } catch (err) {
+        setAdminStatus('Сеть недоступна. Попробуйте ещё раз.', false);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    $('regs-list').addEventListener('click', async (event) => {
+      const button = event.target.closest('.btn-del-reg');
+      if (!button || !currentRegsEvent) return;
+      const regId = Number(button.dataset.regId);
+      const reg = currentRegistrations.find(item => item.id === regId);
+      if (!reg) return;
+      const confirmed = window.confirm(
+        'Удалить участника «' + reg.name + '»?\n\n' +
+        (reg.username
+          ? 'Участник получит в Telegram уведомление об отклонении регистрации.'
+          : 'У этого участника нет привязанного Telegram, поэтому уведомление не будет отправлено.')
+      );
+      if (!confirmed) return;
+      button.disabled = true;
+      try {
+        const data = await api('/api/admin/delete_registration', { reg_id: regId });
+        if (!data.ok) {
+          setAdminStatus(data.error || 'Ошибка удаления', false);
+          button.disabled = false;
+          return;
+        }
+        let message = 'Участник «' + reg.name + '» удалён';
+        if (data.deleted && data.deleted.notified) message += ' и уведомлён';
+        else if (data.deleted && data.deleted.has_telegram) message += ', но уведомление не доставлено';
+        await showRegs(currentRegsEvent.id, currentRegsEvent.title);
+        await loadAdminEvents();
+        setAdminStatus(message, true);
+      } catch (err) {
+        setAdminStatus('Сеть недоступна. Попробуйте ещё раз.', false);
+        button.disabled = false;
+      }
+    });
+
+    $('ev-add').addEventListener('click', async () => {
+      const title = $('ev-title').value.trim();
+      if (!title) { setAdminStatus('Введите название мероприятия', false); return; }
+      const data = await api('/api/admin/add_event', {
+        title,
+        date: $('ev-date').value.trim(),
+        price: $('ev-price').value.trim(),
+        description: $('ev-desc').value.trim(),
+      });
+      if (data.ok) {
+        setAdminStatus('Мероприятие «' + title + '» добавлено', true);
+        $('ev-title').value = $('ev-date').value = $('ev-price').value = $('ev-desc').value = '';
+        loadAdminEvents();
+      } else {
+        setAdminStatus(data.error || 'Ошибка', false);
+      }
+    });
+
+    async function loadAdmins() {
+      const data = await api('/api/admin/admins');
+      const list = $('admin-list');
+      list.innerHTML = '';
+      if (!data.ok) return;
+      data.admins.forEach(a => {
+        const item = document.createElement('div');
+        item.className = 'admin-item';
+        item.innerHTML = (a.username ? '@' + esc(a.username) + ' · ' : '') +
+          '<span class="aid">' + esc(a.user_id) + '</span>';
+        list.appendChild(item);
+      });
+      if (!data.admins.length) list.innerHTML = '<div class="muted">Пусто.</div>';
+    }
+
+    $('adm-add').addEventListener('click', async () => {
+      const raw = $('adm-id').value.trim();
+      if (!/^\d+$/.test(raw)) { setAdminStatus('Нужен числовой Telegram ID', false); return; }
+      const data = await api('/api/admin/add_admin', { tg_id: Number(raw) });
+      if (data.ok) {
+        setAdminStatus('Администратор ' + raw + ' добавлен', true);
+        $('adm-id').value = '';
+        loadAdmins();
+      } else {
+        setAdminStatus(data.error || 'Ошибка', false);
+      }
+    });
+
+    adminBtn.addEventListener('click', () => {
+      setAdminStatus('');
+      show('admin');
+      loadAdminEvents();
+      loadAdmins();
+    });
+
+    $('back-btn').addEventListener('click', () => {
+      show('menu');
+      loadMenu();
+    });
+
+    if (DEMO) $('demo-badge').classList.add('show');
+
+    loadMenu();
+    checkAdmin();
+
+    // Снять регистрацию со старых сервис-воркеров и очистить кэши —
+    // страница всегда должна открываться свежей версией.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations()
+        .then((rs) => rs.forEach((r) => r.unregister()))
+        .catch(() => {});
+      if (window.caches && caches.keys) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+      }
+    }
+  </script>
+</body>
+</html>
